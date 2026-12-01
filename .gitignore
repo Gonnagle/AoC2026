@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Advent of Code puzzle inputs should not be shared publicly
+days/*/input.txt
