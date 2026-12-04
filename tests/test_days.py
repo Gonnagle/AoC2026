@@ -7,7 +7,7 @@ raises ``NotImplementedError``.
 import pytest
 
 from aoc.cli import solve
-from aoc.io import DAYS_DIR, load_expected
+from aoc.io import DAYS_DIR, load_test_cases
 
 
 def _days() -> list[int]:
@@ -18,16 +18,24 @@ def _days() -> list[int]:
     )
 
 
-CASES = [(day, part) for day in _days() for part in (1, 2)]
+CASES = [
+    (day, part, filename, expected)
+    for day in _days()
+    for part in (1, 2)
+    for filename, expected in load_test_cases(day, part)
+]
 
 
-@pytest.mark.parametrize("day,part", CASES, ids=[f"day{d:02d}-part{p}" for d, p in CASES])
-def test_example(day: int, part: int) -> None:
-    expected = load_expected(day).get(f"part{part}")
+@pytest.mark.parametrize(
+    "day,part,filename,expected",
+    CASES,
+    ids=[f"day{d:02d}-part{p}" + (f"-{name}" if name else "") for d, p, name, _ in CASES],
+)
+def test_example(day: int, part: int, filename: str | None, expected: object) -> None:
     if expected is None:
         pytest.skip("no expected answer in expected.json")
     try:
-        answer = solve(day, part, test=True)
+        answer = solve(day, part, test=True, test_filename=filename)
     except NotImplementedError:
         pytest.skip("not implemented")
     assert str(answer) == str(expected)

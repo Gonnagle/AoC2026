@@ -33,13 +33,17 @@ def read_input(day: int) -> str:
     return _read(day_dir(day) / INPUT_FILE)
 
 
-def read_test_input(day: int, part: int | None = None) -> str:
+def read_test_input(day: int, part: int | None = None, filename: str | None = None) -> str:
     """Return the example input for ``day``.
 
-    If a part-specific file (``test_input_part2.txt``) exists it is used for
-    that part, otherwise the shared ``test_input.txt`` is returned.
+    An explicit filename takes precedence. Otherwise, a part-specific file
+    (``test_input_part2.txt``) takes precedence over ``test_input.txt``.
     """
     directory = day_dir(day)
+    if filename is not None:
+        if not filename or Path(filename).name != filename or filename in (".", ".."):
+            raise ValueError(f"Invalid test input filename: {filename!r}")
+        return _read(directory / filename)
     if part is not None:
         specific = directory / f"test_input_part{part}.txt"
         if specific.is_file():
@@ -58,3 +62,11 @@ def load_expected(day: int) -> dict[str, object]:
     if not path.is_file():
         return {"part1": None, "part2": None}
     return json.loads(path.read_text())
+
+
+def load_test_cases(day: int, part: int) -> list[tuple[str | None, object]]:
+    """Return (input filename, expected answer) pairs for a part's examples."""
+    expected = load_expected(day).get(f"part{part}")
+    if isinstance(expected, dict):
+        return list(expected.items())
+    return [(None, expected)]

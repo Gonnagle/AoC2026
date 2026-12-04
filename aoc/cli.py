@@ -14,7 +14,7 @@ from aoc.io import (
     TEST_INPUT_FILE,
     day_dir,
     day_name,
-    load_expected,
+    load_test_cases,
     read_input,
     read_test_input,
 )
@@ -39,38 +39,41 @@ def load_solution(day: int) -> ModuleType:
     return importlib.import_module(f"days.{day_name(day)}.solution")
 
 
-def solve(day: int, part: int, test: bool = False):
+def solve(day: int, part: int, test: bool = False, test_filename: str | None = None):
     """Run ``part`` of ``day`` on the real (or test) input and return the answer."""
     module = load_solution(day)
-    data = read_test_input(day, part) if test else read_input(day)
+    data = read_test_input(day, part, test_filename) if test else read_input(day)
     return getattr(module, f"part{part}")(data)
 
 
 def cmd_run(args: argparse.Namespace) -> int:
     parts = [args.part] if args.part else [1, 2]
-    expected = load_expected(args.day) if args.test else {}
     label = "test input" if args.test else "input"
     print(f"Day {args.day:02d} ({label})")
     status = 0
     for part in parts:
-        start = time.perf_counter()
-        try:
-            answer = solve(args.day, part, test=args.test)
-        except NotImplementedError:
-            print(f"  Part {part}: not implemented")
-            continue
-        except FileNotFoundError as exc:
-            print(f"  Part {part}: {exc}")
-            status = 1
-            continue
-        elapsed = (time.perf_counter() - start) * 1000
-        line = f"  Part {part}: {answer}  ({elapsed:.1f} ms)"
-        want = expected.get(f"part{part}")
-        if args.test and want is not None:
-            ok = str(answer) == str(want)
-            line += "  OK" if ok else f"  FAIL (expected {want})"
-            status |= 0 if ok else 1
-        print(line)
+        cases = load_test_cases(args.day, part) if args.test else [(None, None)]
+        if not cases:
+            print(f"  Part {part}: no test cases")
+        for filename, want in cases:
+            case_label = f" ({filename})" if filename is not None else ""
+            start = time.perf_counter()
+            try:
+                answer = solve(args.day, part, test=args.test, test_filename=filename)
+            except NotImplementedError:
+                print(f"  Part {part}{case_label}: not implemented")
+                continue
+            except FileNotFoundError as exc:
+                print(f"  Part {part}{case_label}: {exc}")
+                status = 1
+                continue
+            elapsed = (time.perf_counter() - start) * 1000
+            line = f"  Part {part}{case_label}: {answer}  ({elapsed:.1f} ms)"
+            if args.test and want is not None:
+                ok = str(answer) == str(want)
+                line += "  OK" if ok else f"  FAIL (expected {want})"
+                status |= 0 if ok else 1
+            print(line)
     return status
 
 
